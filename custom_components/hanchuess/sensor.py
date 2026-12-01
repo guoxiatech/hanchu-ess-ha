@@ -27,6 +27,7 @@ SENSORS = {
     },
     "battery_power": {
         "key": "batP",
+        "unit_key": "batPUnit",
         "device_class": SensorDeviceClass.POWER,
         "state_class": SensorStateClass.MEASUREMENT,
         "unit": UnitOfPower.WATT,
@@ -34,6 +35,7 @@ SENSORS = {
     },
     "pv_power": {
         "key": "pvTtPwr",
+        "unit_key": "pvTtPwrUnit",
         "device_class": SensorDeviceClass.POWER,
         "state_class": SensorStateClass.MEASUREMENT,
         "unit": UnitOfPower.WATT,
@@ -41,6 +43,7 @@ SENSORS = {
     },
     "grid_power": {
         "key": "meterPPwr",
+        "unit_key": "meterPPwrUnit",
         "device_class": SensorDeviceClass.POWER,
         "state_class": SensorStateClass.MEASUREMENT,
         "unit": UnitOfPower.WATT,
@@ -55,6 +58,7 @@ SENSORS = {
     },
     "dg_power": {
         "key": "dgPAcTotal",
+        "unit_key": "dgPAcTotalUnit",
         "device_class": SensorDeviceClass.POWER,
         "state_class": SensorStateClass.MEASUREMENT,
         "unit": UnitOfPower.WATT,
@@ -291,6 +295,15 @@ class HanchueSensor(CoordinatorEntity, SensorEntity):
         if "scale" in self._config:
             try:
                 return round(float(value) * self._config["scale"], 1)
+            except (ValueError, TypeError):
+                return None
+        # The API reports these powers in W below 1 kW and in kW above it,
+        # naming the unit in a companion field (e.g. batPUnit). The sensors
+        # are in W, so convert kW readings.
+        unit_key = self._config.get("unit_key")
+        if unit_key and str(self.coordinator.data.get(unit_key, "")).lower() == "kw":
+            try:
+                return round(float(value) * 1000, 1)
             except (ValueError, TypeError):
                 return None
         return value
