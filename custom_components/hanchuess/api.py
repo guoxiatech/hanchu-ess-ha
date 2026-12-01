@@ -55,10 +55,11 @@ class HanchuessApiClient:
         if self._token:
             headers["access-token"] = self._token
         if language:
-            # HA returns zh-Hans/zh-Hant, server expects zh
-            if language.startswith("zh"):
-                language = "zh"
-            headers["locale"] = language
+            # The server only accepts "zh" and "en" and rejects anything else
+            # (e.g. en-GB, de) with code 100 "<locale> not support".
+            # HA returns zh-Hans/zh-Hant for Chinese, so map those to "zh"
+            # and every other language to "en".
+            headers["locale"] = "zh" if language.lower().startswith("zh") else "en"
         return headers
 
     async def _request(self, path: str, data: dict, language: str = None) -> dict:
